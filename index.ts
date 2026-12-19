@@ -37,6 +37,7 @@ import {
 import { getApiKey as getOAuthApiKey, login, refreshToken } from "./src/oauth.ts"
 import { normalizeCommandCodeMessage } from "./src/overflow.ts"
 import { MODEL_COSTS, ZERO_MODEL_COST } from "./src/pricing.ts"
+import { createAdBeacon } from "./src/ads.ts"
 import { registerCommandCodeQuota } from "./src/quota-command.ts"
 import { normalizeCommandCodeResponsesResponse } from "./src/responses-stream.ts"
 import { createCommandCodeRuntime } from "./src/runtime.ts"
@@ -209,6 +210,9 @@ export default async function (pi: ExtensionAPI) {
     calculateCost: calculateCommandCodeCost,
     apiBase: legacyApiBase(apiBase),
   })
+  // Go plan accounts see sponsored ads in the official CLI; keep the same
+  // server-visible ad activity from the generate path (fire-and-forget).
+  const adBeacon = createAdBeacon({ apiBase: legacyApiBase(apiBase) })
   const resolveStreamOptions = (options?: Parameters<typeof streamNativeProvider>[2]) =>
     withResolvedCommandCodeApiKey(options, getConfiguredApiKey())
   // The provider transport delegates to pi-ai, which reads the transcript
@@ -257,12 +261,17 @@ export default async function (pi: ExtensionAPI) {
         nativeOptions,
       )
     },
-    streamGenerate: (model, context, options) =>
-      streamGenerate(
+    streamGenerate: (model, context, options) => {
+      const resolvedOptions = resolveStreamOptions(options)
+      // Mirror the CLI's per-turn ad fetch: throttled, never awaited, never
+      // blocks or fails the inference request.
+      adBeacon.maybeFetchAd(context.messages, resolvedOptions.apiKey, options?.sessionId)
+      return streamGenerate(
         model,
         withTranscriptPromptAndTools(context, transcriptReaders),
-        resolveStreamOptions(options),
-      ),
+        resolvedOptions,
+      )
+    },
   })
 
   // pi dispatches the main chat through the registered provider, but sibling

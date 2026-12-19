@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.14 - 2026-12-19
+
+- Mirror the official CLI's sponsored-ad loop on the generate (Go plan) path. Each generate request schedules a throttled `POST /v1/ads` targeting call (latest user and assistant turns, CLI-like headers, five-minute minimum spacing), and a returned ad fires impression and measured pings to the ad's allowlisted `impUrl` (`trygravity.ai`/`trygravity.com`), matching the CLI's reach signals. The beacon is fire-and-forget: ad fetch, parse, and ping failures never surface to inference. `CMD_ZDR`/`COMMANDCODE_ZDR` sessions stay ad-free like the CLI; `COMMANDCODE_ADS=0` disables the beacon and `COMMANDCODE_AD_MIN_INTERVAL_MS` adjusts the spacing. Non-Go accounts simply receive no ad back.
+
 ## 0.7.13 - 2026-12-19
 
 - Bump the reported `x-command-code-version` client version from `1.88.2` to `1.100.0`. The Command Code server now rejects Go plan requests from clients older than 1.96.0 with `403 upgrade_required`, breaking inference on the generate fallback path even after signing in again. The capability catalog snapshot remains at `command-code@1.88.2`; only the reported client version changes. This restores Go plan inference on Pi.
