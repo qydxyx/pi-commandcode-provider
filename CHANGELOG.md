@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.15 - 2026-12-19
+
+- Retry generate 429/5xx responses and stalled streams by default (two attempts, existing exponential backoff), matching the official CLI's resilience instead of failing the turn on the first blip. Hosts can still override `maxRetries` per call. Send the current CLI's `x-cli-surface: cli` and `x-cli-surface-version` headers on generate requests as insurance against header requirements tightening the way the December version gate did. Default a five-minute idle timeout to generate requests (re-armed per stream chunk, so it bounds stalls rather than generation time; `timeoutMs: 0` disables it). Lower the sponsored-ad minimum spacing from five minutes to sixty seconds to keep the inference-to-ad request ratio closer to the CLI's per-turn pattern.
+
 ## 0.7.14 - 2026-12-19
 
 - Mirror the official CLI's sponsored-ad loop on the generate (Go plan) path. Each generate request schedules a throttled `POST /v1/ads` targeting call (latest user and assistant turns, CLI-like headers, five-minute minimum spacing), and a returned ad fires impression and measured pings to the ad's allowlisted `impUrl` (`trygravity.ai`/`trygravity.com`), matching the CLI's reach signals. The beacon is fire-and-forget: ad fetch, parse, and ping failures never surface to inference. `CMD_ZDR`/`COMMANDCODE_ZDR` sessions stay ad-free like the CLI; `COMMANDCODE_ADS=0` disables the beacon and `COMMANDCODE_AD_MIN_INTERVAL_MS` adjusts the spacing. Non-Go accounts simply receive no ad back.

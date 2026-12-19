@@ -456,13 +456,14 @@ describe("streamCommandCode — abort cancels retry loop", () => {
 })
 
 describe("streamCommandCode — retry defaults", () => {
-  it("uses default maxRetries of 0 when not specified", async () => {
+  it("uses default maxRetries of 2 when not specified", async () => {
     server.mockResponse({ type: "error", status: 500, body: "error" })
     const { streamCommandCode } = createTestDeps({ apiBase: server.baseUrl() })
 
     await collectEvents(streamCommandCode(makeModel(), makeContext(), { apiKey: TEST_API_KEY }))
 
-    assert.equal(server.requestCount(), 1)
+    // One initial attempt plus two default retries on a persistent 500.
+    assert.equal(server.requestCount(), 3)
   })
 
   it("respects maxRetries: 0 (no retries)", async () => {

@@ -22,7 +22,9 @@ import type { MessageLike } from "./types.ts"
 /** Ad href allowlist, matching the CLI's gravityHref host list. */
 export const AD_TRACKING_HOSTS: readonly string[] = ["trygravity.ai", "trygravity.com"]
 
-export const DEFAULT_AD_MIN_INTERVAL_MS = 300_000
+// The CLI fetches an ad on every conversation turn; 60 seconds keeps the
+// inference-to-ad request ratio close to that pattern during active use.
+export const DEFAULT_AD_MIN_INTERVAL_MS = 60_000
 const DEFAULT_AD_TIMEOUT_MS = 10_000
 /** The CLI caps its ping dedupe cache at 1000 entries; mirror it. */
 const PING_DEDUPE_LIMIT = 1000
@@ -45,7 +47,7 @@ export interface AdBeaconOptions {
   fetchImpl?: typeof fetch
   /** Per-request timeout for the /v1/ads call and each ping. */
   timeoutMs?: number
-  /** Minimum spacing between /v1/ads calls; default 5 minutes. */
+  /** Minimum spacing between /v1/ads calls; default 60 seconds. */
   minIntervalMs?: number
   now?: () => number
   /** Reported in the `sv` ping parameter; defaults to the CLI version. */

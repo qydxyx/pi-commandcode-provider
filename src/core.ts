@@ -48,9 +48,17 @@ export const DEFAULT_API_BASE = "https://api.commandcode.ai"
 export { COMMAND_CODE_CLI_VERSION }
 
 const DEFAULT_GENERATE_MAX_TOKENS = 64_000
-const DEFAULT_MAX_RETRIES = 0
+// The generate endpoint is a pure inference call, so retrying 429/5xx and
+// stalled streams is safe. Two retries with the existing exponential backoff
+// match the official CLI's resilience; the host can still override per call.
+const DEFAULT_MAX_RETRIES = 2
 const DEFAULT_MAX_RETRY_DELAY_MS = 60_000
 const BASE_RETRY_DELAY_MS = 500
+// Default idle timeout for generate requests. The per-attempt timer is
+// re-armed after every stream chunk, so this bounds connection and response
+// stalls (including time-to-first-byte) rather than total generation time.
+// Pass timeoutMs: 0 to disable.
+const DEFAULT_GENERATE_IDLE_TIMEOUT_MS = 300_000
 
 function isRetryableStatus(status: number): boolean {
   return status === 429 || (status >= 500 && status < 600)
@@ -551,7 +559,13 @@ export function createStreamCommandCode(deps: CoreDependencies) {
             : undefined
           : uuid()
         const reasoningEffort = mappedReasoningEffort(model, options)
-        const timeoutMs = options?.timeoutMs
+        const configuredTimeoutMs = options?.timeoutMs
+        const timeoutMs =
+          configuredTimeoutMs === undefined
+            ? DEFAULT_GENERATE_IDLE_TIMEOUT_MS
+            : configuredTimeoutMs > 0
+              ? configuredTimeoutMs
+              : undefined
 
         const allowImages = modelSupportsImageInput(model.id, model.input)
         if (!allowImages) assertTextOnlyMessages(context.messages)
@@ -612,6 +626,11 @@ export function createStreamCommandCode(deps: CoreDependencies) {
           Authorization: `Bearer ${apiKey}`,
           "x-command-code-version": COMMAND_CODE_CLI_VERSION,
           "x-cli-environment": "production",
+          // Match the current CLI's surface headers (setCliSurface("cli", ...));
+          // the server has not required them yet, but the December version gate
+          // showed header requirements can tighten without notice.
+          "x-cli-surface": "cli",
+          "x-cli-surface-version": COMMAND_CODE_CLI_VERSION,
           "x-project-slug": projectSlugFromPath(workingDir),
           "x-taste-learning": String(tasteLearningEnabled(env())),
           ...(options?.sessionId ? { "x-session-id": options.sessionId } : {}),
