@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.13 - 2026-12-19
+
+- Bump the reported `x-command-code-version` client version from `1.88.2` to `1.100.0`. The Command Code server now rejects Go plan requests from clients older than 1.96.0 with `403 upgrade_required`, breaking inference on the generate fallback path even after signing in again. The capability catalog snapshot remains at `command-code@1.88.2`; only the reported client version changes. This restores Go plan inference on Pi.
+
 ## 0.7.12 - 2026-11-04
 
 - Reuse the shared credential redactor for `/commandcode-status` diagnostic text while preserving URL query, fragment, and userinfo removal. Defensive hardening with synthetic regression coverage, not a confirmed production leak. Carries the shared-redactor fix from #165 by @patlux ([#195](https://github.com/patlux/pi-commandcode-provider/pull/195)).

@@ -1,4 +1,10 @@
-export const COMMAND_CODE_CLI_VERSION = "1.88.2"
+/**
+ * Version reported to the server in the `x-command-code-version` header.
+ * Bumped from 1.88.2 to 1.100.0: the Command Code server now rejects Go plan
+ * requests from clients older than 1.96.0 with `403 upgrade_required` on the
+ * generate fallback path. The catalog data below remains the 1.88.2 snapshot.
+ */
+export const COMMAND_CODE_CLI_VERSION = "1.100.0"
 
 export type CommandCodeInputType = "text" | "image"
 export type CommandCodeReasoningEffort =
